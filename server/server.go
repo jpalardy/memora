@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"html/template"
 	"log"
 	"net/http"
 	"time"
@@ -30,7 +31,7 @@ func (s *Server) NewHandler() http.Handler {
 	mux.Handle("GET /", overlay(s.AssetsHandler, http.FileServer(http.Dir("."))))
 
 	// add routes
-	mux.HandleFunc("GET /styles.json", s.getStyles)
+	mux.HandleFunc("GET /css/app.css", s.getStyles)
 	mux.HandleFunc("GET /decks.json", s.getDecks)
 	mux.HandleFunc("POST /decks", s.postDecks)
 
@@ -44,7 +45,6 @@ func readDecks(filenames []string) ([]deck.ClientDeck, error) {
 	for _, filename := range filenames {
 		d, err := deck.Read(filename)
 		if err != nil {
-			// http.Error(w, err.Error(), http.StatusInternalServerError)
 			return nil, err
 		}
 		decks = append(decks, d.Filter(today).ToClient())
@@ -91,6 +91,19 @@ func (s Server) postDecks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s Server) getStyles(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.Styles)
+	t, err := template.New("greeting").Parse(`
+@import "/css/base.css";
+{{- range .Styles}}
+@import "/{{.}}"
+{{- end}}
+`)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	if err := t.Execute(w, struct{ Styles []string }{Styles: s.Styles}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
 }
