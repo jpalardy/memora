@@ -27,7 +27,7 @@ func (s *Server) NewHandler() http.Handler {
 	mux := http.NewServeMux()
 
 	// static files
-	mux.HandleFunc("GET /", s.AssetsHandler.ServeHTTP)
+	mux.Handle("GET /", overlay(s.AssetsHandler, http.FileServer(http.Dir("."))))
 
 	// add routes
 	mux.HandleFunc("GET /styles.json", s.getStyles)
