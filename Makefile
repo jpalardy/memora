@@ -1,10 +1,10 @@
 
-VERSION = $(shell git describe --tags)
+VERSION = $(shell date +%Y%m%d)-$(shell git rev-parse --short HEAD)
 
 .PHONY: build
 build:
 	make -C web optimize
-	go build -ldflags "-X github.com/jpalardy/memora/cmd.VERSION=$(VERSION)-devel" -o bin/memora
+	go build -ldflags "-X github.com/jpalardy/memora/cmd.VERSION=$(VERSION)" -o bin/memora
 
 .PHONY: build-macos
 build-macos:
@@ -18,5 +18,4 @@ clean:
 .PHONY: purge
 purge: clean
 	make -C web purge
-
 
