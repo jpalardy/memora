@@ -2,7 +2,6 @@ package server
 
 import (
 	"encoding/json"
-	"io/fs"
 	"log"
 	"net/http"
 	"time"
@@ -11,28 +10,31 @@ import (
 )
 
 type Server struct {
-	Filenames   []string
-	AssetsDir   string
-	Styles      []string
-	StaticFiles fs.FS
-	Debug       bool
+	AssetsHandler http.Handler
+	Filenames     []string
+	Styles        []string
+}
+
+func LoggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		log.Printf("%s %s %dms", r.Method, r.URL.Path, time.Since(start).Milliseconds())
+	})
 }
 
 func (s *Server) NewHandler() http.Handler {
 	mux := http.NewServeMux()
 
-	assetHandler := http.FS(s.StaticFiles)
-	if s.AssetsDir != "" {
-		log.Printf("*** using assets from: %s", s.AssetsDir)
-		assetHandler = http.Dir(s.AssetsDir)
-	}
+	// static files
+	mux.HandleFunc("GET /", s.AssetsHandler.ServeHTTP)
 
-	mux.HandleFunc("/", overlay(assetHandler, s.Debug))
-	mux.HandleFunc("/styles.json", logRequest(s.getStyles, s.Debug))
-	mux.HandleFunc("/decks.json", logRequest(s.getDecks, true))
-	mux.HandleFunc("/decks", logRequest(s.postDecks, true))
+	// add routes
+	mux.HandleFunc("GET /styles.json", s.getStyles)
+	mux.HandleFunc("GET /decks.json", s.getDecks)
+	mux.HandleFunc("POST /decks", s.postDecks)
 
-	return mux
+	return LoggingMiddleware(mux)
 }
 
 func readDecks(filenames []string) ([]deck.ClientDeck, error) {
@@ -54,11 +56,6 @@ func readDecks(filenames []string) ([]deck.ClientDeck, error) {
 //-------------------------------------------------
 
 func (s Server) getDecks(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	decks, err := readDecks(s.Filenames)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -70,11 +67,6 @@ func (s Server) getDecks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s Server) postDecks(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var updates []deck.Update
 
 	decoder := json.NewDecoder(r.Body)
@@ -99,11 +91,6 @@ func (s Server) postDecks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s Server) getStyles(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(s.Styles)
 }
