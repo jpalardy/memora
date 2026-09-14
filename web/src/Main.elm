@@ -166,7 +166,7 @@ port mouseMoved : (() -> msg) -> Sub msg
 port scrollToSelected : () -> Cmd msg
 
 
-port copyText : String -> Cmd msg
+port copyText : () -> Cmd msg
 
 
 
@@ -275,11 +275,11 @@ update msg model =
                 None ->
                     ( model, Cmd.none )
 
-                Selected card ->
-                    ( model, copyText card.question )
+                Selected _ ->
+                    ( model, copyText () )
 
-                Flipped card ->
-                    ( model, copyText card.answer )
+                Flipped _ ->
+                    ( model, copyText () )
 
         PreventedKeyDown "Save" ->
             case model.decks of

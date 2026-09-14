@@ -114,6 +114,9 @@ const scrollToSelected = debounce(() => {
 
 app.ports.scrollToSelected.subscribe(scrollToSelected);
 
-app.ports.copyText.subscribe((text) => {
-  navigator.clipboard.writeText(text);
+app.ports.copyText.subscribe(() => {
+  const text = document.querySelector(".selected .text")?.innerText;
+  if (text) {
+    navigator.clipboard.writeText(text);
+  }
 });
