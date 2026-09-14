@@ -7,6 +7,7 @@ import Html exposing (..)
 import Html.Attributes exposing (..)
 import Html.Events exposing (..)
 import Html.Keyed
+import Html.Lazy
 import Http
 import Json.Decode as Decode
 import List.Extra
@@ -387,7 +388,7 @@ view : Model -> Html Msg
 view model =
     case model.decks of
         Success decks ->
-            viewDecks model.now model.focus model.mouseDisabled decks
+            Html.Lazy.lazy4 viewDecks model.now model.focus model.mouseDisabled decks
 
         Failure err ->
             let
