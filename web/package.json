@@ -1,9 +1,9 @@
 {
   "dependencies": {
-    "@elm-tooling/elm-language-server": "^2.8.0",
-    "elm": "^0.19.2-0",
+    "@elm-tooling/elm-language-server": "^2.10.0",
+    "elm": "^0.19.3-0",
     "elm-format": "^0.8.8",
-    "elm-test": "^0.19.2-1",
+    "elm-test": "^0.19.3-0",
     "uglify-js": "^3.19.3"
   }
 }
