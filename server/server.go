@@ -14,13 +14,16 @@ type Server struct {
 	AssetsHandler http.Handler
 	Filenames     []string
 	Styles        []string
+	LogAll        bool
 }
 
-func LoggingMiddleware(next http.Handler) http.Handler {
+func LoggingMiddleware(logAll bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		next.ServeHTTP(w, r)
-		log.Printf("%s %s %dms", r.Method, r.URL.Path, time.Since(start).Milliseconds())
+		if logAll || w.Header().Get("X-Skip-Log") == "" {
+			log.Printf("%s %s %dms", r.Method, r.URL.Path, time.Since(start).Milliseconds())
+		}
 	})
 }
 
@@ -35,7 +38,7 @@ func (s *Server) NewHandler() http.Handler {
 	mux.HandleFunc("GET /decks.json", s.getDecks)
 	mux.HandleFunc("POST /decks", s.postDecks)
 
-	return LoggingMiddleware(mux)
+	return LoggingMiddleware(s.LogAll, mux)
 }
 
 func readDecks(filenames []string) ([]deck.ClientDeck, error) {
@@ -102,6 +105,7 @@ func (s Server) getStyles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("X-Skip-Log", "1")
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
 	if err := t.Execute(w, struct{ Styles []string }{Styles: s.Styles}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

@@ -16,6 +16,7 @@ func overlay(primary, secondary http.Handler) http.Handler {
 			return
 		}
 
+		rec.Header().Set("X-Skip-Log", "1")
 		maps.Copy(w.Header(), rec.Header())
 		w.WriteHeader(rec.Code)
 		w.Write(rec.Body.Bytes())

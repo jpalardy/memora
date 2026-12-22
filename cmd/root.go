@@ -16,6 +16,7 @@ type config struct {
 	assetsDir   string
 	styles      []string
 	staticFiles fs.FS
+	logAll      bool
 }
 
 func Execute(staticFiles fs.FS) {
@@ -34,6 +35,7 @@ func Execute(staticFiles fs.FS) {
 			}
 		},
 	}
+	rootCmd.PersistentFlags().BoolVarP(&config.logAll, "log-all", "", false, "log all requests (including assets)")
 	rootCmd.PersistentFlags().Int32VarP(&config.port, "port", "p", 4567, "port to serve from")
 	rootCmd.PersistentFlags().StringVar(&config.assetsDir, "assets", "", "override dir for static assets (HTML, CSS, JS...)")
 	rootCmd.PersistentFlags().StringSliceVar(&config.styles, "style", make([]string, 0), "custom css filename")

@@ -17,7 +17,7 @@ func run(config config) error {
 		handler = http.FileServer(http.Dir(config.assetsDir))
 	}
 
-	s := server.Server{AssetsHandler: handler, Filenames: config.filenames, Styles: config.styles}
+	s := server.Server{AssetsHandler: handler, Filenames: config.filenames, Styles: config.styles, LogAll: config.logAll}
 	mux := s.NewHandler()
 
 	// normal exit on ctrl-c
